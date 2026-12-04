@@ -1,0 +1,8 @@
+clean isometric factory diorama	2:1 isometric tiled plant floor with walls, bays, belts and machines drawn as iso boxes	evidence/play.png
+angled camera you can pan and zoom	fixed iso angle; drag, WASD or arrows pan, wheel or Q/E zoom (cameraKeys, index.html)	evidence/play.png
+Kraft-brown board	board bundles, reels and folded boxes in kraft #b98a55	evidence/figures.png
+safety-yellow machines	every machine body #f2c230 with black-yellow hazard trim	evidence/figures.png
+blue-grey concrete floor	checkered #5d6b78 floor tiles with painted safety lines	evidence/play.png
+boxes you can watch move along the conveyors	every bundle rides animated belts between machines and piles (flights, drawWorld)	evidence/play.png
+corrugator → printer → cutter → folder-gluer → shipping	five bays in that order left to right, then the dock and trucks	evidence/play.png
+isometric	2:1 isometric projection for floor, machines, piles and trucks (P() in index.html)	evidence/play.png

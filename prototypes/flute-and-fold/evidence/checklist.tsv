@@ -1,0 +1,34 @@
+L1	pass	evidence/play-start.png	iso diorama, kraft board and reels, yellow machines with hazard trim, blue-grey floor with painted lines, stack lights on every machine; piles drawn at index.html:1029
+L2	pass	evidence/figures.png	clean readable machine silhouettes on a tidy floor, operators stand at each machine
+L3	pass	evidence/play.png	fixed iso angle; play.png is the same view panned by the D key; zoom in cameraKeys
+F1	pass	evidence/play-start.png	five bays in order with belts; ghost placement in drawWorld and slotAt index.html:733; bundles fly along belts (flights)
+F2	pass	index.html:577	per-machine rate, buffer piles with n/12 counts and a red FULL tag, stack light green/amber/red from status
+F3	pass	evidence/play-start.png	Accept/No on offers, due day labels, RUSH tag, late penalty in completeJob index.html:520, on-time % in the top bar
+F4	pass	index.html:1242	Prices tab: -/+ per box type, market price, order-rate bar from demand() index.html:461
+F5	pass	index.html:1324	machine card: Faster, Fewer jams, Normal/Fast mode; jams roll on each bundle, click or F to fix
+F6	pass	index.html:672	goals g1/g2/g3 unlock printer+printed, double-wall, rotary+jumbo; locked toolbar buttons in play-start.png
+F7	pass	index.html:664	paper price random walk with pull to base each night, up/down arrow in the HUD
+F8	pass	evidence/play-start.png	season chip "Opening week"; busy/calm change order rate and rush chance in spawnOffers index.html:505
+F9	pass	index.html:1451	Easy/Normal/Hard on the title; scales cash, paper, jams, orders, rush, due days
+F10	pass	index.html:1443	National Contract and Holiday Crunch on the title, each with its own target
+F11	pass	evidence/play-start.png	money with today in/out, Money tab by source, goals card NOW/TODAY/RUN, day summary index.html:1363 and save index.html:454
+S1	pass	evidence/play-start.png	the five-stage line with belts and a printer bypass
+S2	pass	evidence/play-start.png	offers with Accept/No and jobs in run order with Run first
+S3	pass	index.html:1242	price per box type
+S4	pass	index.html:750	speed and reliability upgrades up to level 3
+S5	pass	index.html:672	goal unlocks
+S6	pass	index.html:1443	two scenarios with their own targets (thin stand-in)
+S7	pass	index.html:460	season schedule from config.js; thin stand-in
+S8	pass	index.html:1451	difficulty pick
+M1	pass	evidence/play-start.png	starts with corrugator, die-cutter, folder-gluer and dock already on belts (a die-cutter sits between; plain board needs cutting)
+M2	pass	index.html:449	Local Grocer, 200 plain, due day 2, with a hint pointing at Accept
+M3	not_assessed	index.html:520	code ships to the truck with a rising +$ float; no shot of an accepted order, the check presses no mouse
+M4	pass	index.html:688	after the first delivery a printed Brightside Bakery order comes, and the hint glows the Printer button and the printer bay slots
+M5	not_assessed	index.html:700	pile counter and amber starved light are built; the pile-up itself needs mouse play to reach
+M6	pass	index.html:750	Faster on the printer (+35%) and the hint pulses it
+C1	pass	index.html:505	day 1 has half the order rate and no rush jobs before day 3
+C2	pass	index.html:688	day 3 at 09:00: 3,000-box Crestline Retail rush plus paper +45% overnight; late = 30% penalty and -6 reputation
+C3	pass	index.html:577	jam chance per bundle, x3 in Fast mode; a jam stops the machine until the mechanic fixes it
+C4	pass	index.html:505	busy x1.5 orders and 30% rush, calm x0.6 and 3%; trucks wait away between loads
+C5	pass	index.html:629	money below 0 at day end: plant closed screen, R restarts
+C6	pass	index.html:1451	difficulty multipliers in config.js DIFFICULTY

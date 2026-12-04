@@ -1,0 +1,107 @@
+time	2026-12-04 04:59:18
+keep	lines	0	pinned	0
+briefword	isometric	shown	evidence/play.png
+checklist	L1	pass	evidence/play-start.png	Look: clean isometric factory diorama. Kraft-brown board and boxes (#b98a55) are the product; safety-yellow machines (#f2c230) with black-yellow hazard trim are what you build; blue-grey concrete floor with painted lane lines (#5d6b78 / #c9d1d8); teal for money and on-time, red for jams and late. Signature detail: every machine has a stack-light (green/amber/red) you read across the floor, and a pile of flat board grows in front of a starved or slow machine. Every figure drawn, no emoji, no plain circles.	iso diorama, kraft board and reels, yellow machines with hazard trim, blue-grey floor with painted lines, stack lights on every machine; piles drawn at index.html:1029
+checklist	L2	pass	evidence/figures.png	References: Shapez 2 (clean readable machine diorama) *(inferred (strong))*, RollerCoaster Tycoon (watching the place work) *(guessed)*	clean readable machine silhouettes on a tidy floor, operators stand at each machine
+checklist	L3	pass	evidence/play.png	View: 2.5D isometric · Camera: fixed angled isometric with pan and zoom	fixed iso angle; play.png is the same view panned by the D key; zoom in cameraKeys
+checklist	F1	pass	evidence/play-start.png	Five-stage line on an isometric grid (corrugator → printer → cutter → folder-gluer → shipping) with conveyors, ghost placement and visible board and boxes moving through it	five bays in order with belts; ghost placement in drawWorld and slotAt index.html:733; bundles fly along belts (flights)
+checklist	F2	pass	index.html:577	Throughput balance: each machine has a speed; buffer piles show the bottleneck; stack lights show running, starved, jammed	per-machine rate, buffer piles with n/12 counts and a red FULL tag, stack light green/amber/red from status
+checklist	F3	pass	evidence/play-start.png	Orders board: accept or decline, due days, rush orders, late penalties, on-time %	Accept/No on offers, due day labels, RUSH tag, late penalty in completeJob index.html:520, on-time % in the top bar
+checklist	F4	pass	index.html:1242	Pricing: set your price per box type, which shifts how many orders come in	Prices tab: -/+ per box type, market price, order-rate bar from demand() index.html:461
+checklist	F5	pass	index.html:1324	Machine upgrades (speed, reliability) and jams you click to fix	machine card: Faster, Fewer jams, Normal/Fast mode; jams roll on each bundle, click or F to fix
+checklist	F6	pass	index.html:672	Unlocks by goals: plain shipping box → printed retail box → heavy double-wall board	goals g1/g2/g3 unlock printer+printed, double-wall, rotary+jumbo; locked toolbar buttons in play-start.png
+checklist	F7	pass	index.html:664	Paper reel price that moves day to day	paper price random walk with pull to base each night, up/down arrow in the HUD
+checklist	F8	pass	evidence/play-start.png	Busy and calm seasons alternating (thin stand-in)	season chip "Opening week"; busy/calm change order rate and rush chance in spawnOffers index.html:505
+checklist	F9	pass	index.html:1451	Difficulty setting: Easy / Normal / Hard	Easy/Normal/Hard on the title; scales cash, paper, jams, orders, rush, due days
+checklist	F10	pass	index.html:1443	Scenario select: "National Contract" plus one short alternate scenario (thin stand-in)	National Contract and Holiday Crunch on the title, each with its own target
+checklist	F11	pass	evidence/play-start.png	Money in and out on screen with where it came from, goals now / today / run, and an end-of-day summary with a save	money with today in/out, Money tab by source, goals card NOW/TODAY/RUN, day summary index.html:1363 and save index.html:454
+checklist	S1	pass	evidence/play-start.png	machine line corrugator → printer → cutter → folder-gluer → shipping · in the slice	the five-stage line with belts and a printer bypass
+checklist	S2	pass	evidence/play-start.png	taking orders · in the slice	offers with Accept/No and jobs in run order with Run first
+checklist	S3	pass	index.html:1242	setting prices · in the slice	price per box type
+checklist	S4	pass	index.html:750	upgrading machines · in the slice	speed and reliability upgrades up to level 3
+checklist	S5	pass	index.html:672	new machines and box types unlocked by goals · in the slice	goal unlocks
+checklist	S6	pass	index.html:1443	set scenarios with their own target · thin stand-in *(guessed)*	two scenarios with their own targets (thin stand-in)
+checklist	S7	pass	index.html:460	busy and calm seasons · thin stand-in *(guessed)*	season schedule from config.js; thin stand-in
+checklist	S8	pass	index.html:1451	difficulty settings · in the slice *(guessed)*	difficulty pick
+checklist	M1	pass	evidence/play-start.png	The plant opens with a corrugator already feeding a conveyor to a folder-gluer and the shipping dock.	starts with corrugator, die-cutter, folder-gluer and dock already on belts (a die-cutter sits between; plain board needs cutting)
+checklist	M2	pass	index.html:449	One order waits: "200 plain shipping boxes, Local Grocer, due day 2".	Local Grocer, 200 plain, due day 2, with a hint pointing at Accept
+checklist	M3	not_assessed	index.html:520	You accept it and kraft board starts flowing; boxes stack on a pallet at the dock and money ticks up from the truck.	code ships to the truck with a rising +$ float; no shot of an accepted order, the check presses no mouse
+checklist	M4	pass	index.html:688	A second order asks for *printed* boxes: the game points you to place a printer between corrugator and folder.	after the first delivery a printed Brightside Bakery order comes, and the hint glows the Printer button and the printer bay slots
+checklist	M5	not_assessed	index.html:700	It snaps in with its price, and the hook pays off: board piles up in front of the slow printer while the folder-gluer's stack light goes amber, starved.	pile counter and amber starved light are built; the pile-up itself needs mouse play to reach
+checklist	M6	pass	index.html:750	The first upgrade fixes it.	Faster on the printer (+35%) and the hint pulses it
+checklist	C1	pass	index.html:505	Days 1–2 teach the line.	day 1 has half the order rate and no rush jobs before day 3
+checklist	C2	pass	index.html:688	Around day 3 a big rush order lands while the paper reel price rises: capacity can't cover everyone, so you choose which customer gets served, and late orders cost penalties and reputation.	day 3 at 09:00: 3,000-box Crestline Retail rush plus paper +45% overnight; late = 30% penalty and -6 reputation
+checklist	C3	pass	index.html:577	Machines jam when pushed, and a jam must be fixed fast.	jam chance per bundle, x3 in Fast mode; a jam stops the machine until the mechanic fixes it
+checklist	C4	pass	index.html:505	Seasons alternate: busy weeks (rush orders, trucks waiting) and calm weeks (a trickle, time to retune).	busy x1.5 orders and 30% rush, calm x0.6 and 3%; trucks wait away between loads
+checklist	C5	pass	index.html:629	Going bankrupt restarts the plant.	money below 0 at day end: plant closed screen, R restarts
+checklist	C6	pass	index.html:1451	A difficulty setting (Easy/Normal/Hard) scales starting cash, paper prices, jam rate and order pressure.	difficulty multipliers in config.js DIFFICULTY
+browser	HeadlessChrome/158.0.0.0
+scene	play	0	title
+scene	play	1	play
+digits	log	14px Bahnschrift, "DIN Alternate", "Segoe UI", Arial, sans-serif	proportional	3.309
+digits	log	15px Bahnschrift, "DIN Alternate", "Segoe UI", Arial, sans-serif	proportional	3.545
+digits	log	bold 16px Bahnschrift, "DIN Alternate", "Segoe UI", Arial, sans-serif	proportional	3.781
+digits	log	bold 22px Bahnschrift, "DIN Alternate", "Segoe UI", Arial, sans-serif	proportional	5.199
+digits	log	bold 13px Bahnschrift, "DIN Alternate", "Segoe UI", Arial, sans-serif	proportional	3.072
+digits	log	bold 15px Bahnschrift, "DIN Alternate", "Segoe UI", Arial, sans-serif	proportional	3.545
+digits	log	13px Bahnschrift, "DIN Alternate", "Segoe UI", Arial, sans-serif	proportional	3.072
+digits	log	bold 14px Bahnschrift, "DIN Alternate", "Segoe UI", Arial, sans-serif	proportional	3.309
+measure	step-time	play	0.006	0.700	280
+lane	play	stop	4.7	132
+uncaught	play	0
+text	play	canvas	44,6,114,23	22.5	14.27	inside	Day 1 / 15
+text	play	canvas	44,24,79,35	21.0	8.68	inside	09:32
+text	play	canvas	106,26,189,39	18.0	6.40	inside	Opening week
+text	play	canvas	250,3,326,25	31.5	14.27	inside	$60,000
+text	play	canvas	250,28,299,40	18.0	6.17	inside	today +0
+text	play	canvas	302,28,315,37	18.0	3.97	inside	-0
+text	play	canvas	424,5,525,21	21.0	14.27	inside	Paper $60/reel
+text	play	canvas	424,27,508,36	18.0	8.68	inside	Stock 20 reels
+text	play	canvas	578,17,637,30	18.0	8.54	inside	Buy 10 (B)
+text	play	canvas	676,7,766,18	21.0	6.17	inside	On time 100%
+text	play	canvas	676,27,756,39	18.0	8.68	inside	Reputation 60
+text	play	canvas	823,17,831,27	19.5	8.54	inside	II
+text	play	canvas	859,18,872,27	18.0	8.54	inside	1x
+text	play	canvas	896,18,910,27	18.0	8.54	inside	2x
+text	play	canvas	934,18,948,27	18.0	10.39	inside	4x
+text	play	canvas	978,18,1028,27	18.0	8.54	inside	Sound on
+text	play	canvas	1050,16,1259,29	18.0	9.59	inside	Goal: $250k + 95% on time by day 15
+text	play	canvas	20,63,47,72	18.0	9.59	inside	NOW
+text	play	canvas	70,63,189,75	18.0	14.27	inside	Ship your first order
+text	play	canvas	70,87,238,99	18.0	8.75	inside	unlocks Printer + printed boxes
+text	play	canvas	19,107,55,116	18.0	9.67	inside	TODAY
+text	play	canvas	70,106,186,119	18.0	14.39	inside	Ship 1,000 boxes (0)
+text	play	canvas	20,139,43,148	18.0	9.67	inside	RUN
+text	play	canvas	70,138,244,151	18.0	14.39	inside	$60.0k of $250k, 100% on time
+text	play	canvas	961,60,1024,74	19.5	10.39	inside	Orders (1)
+text	play	canvas	1085,61,1125,71	19.5	8.54	inside	Prices
+text	play	canvas	1197,61,1238,74	19.5	8.54	inside	Money
+text	play	canvas	940,93,1018,102	18.0	7.65	inside	NEW OFFERS
+text	play	canvas	1152,93,1270,105	18.0	7.65	inside	your price is locked in
+text	play	canvas	978,116,1065,127	21.0	10.90	inside	Local Grocer
+text	play	canvas	978,136,1095,149	18.0	6.63	inside	200 plain  $2.80/box
+text	play	canvas	978,150,1008,164	19.5	4.71	inside	$560
+text	play	canvas	1060,153,1115,165	18.0	6.63	inside	due day 2
+text	play	canvas	1154,128,1195,140	18.0	5.04	inside	Accept
+text	play	canvas	1231,128,1247,137	18.0	8.54	inside	No
+text	play	canvas	939,187,1062,196	18.0	7.65	inside	JOBS IN RUN ORDER
+text	play	canvas	1078,187,1270,199	18.0	7.65	inside	the corrugator runs the top job first
+text	play	canvas	940,214,1192,227	19.5	7.65	inside	No jobs. Accept an offer to start the line.
+text	play	canvas	64,665,129,677	18.0	10.90	inside	Corrugator
+text	play	canvas	64,684,109,696	18.0	7.33	inside	$45,000
+text	play	canvas	195,664,236,674	18.0	3.17	inside	Printer
+text	play	canvas	195,685,233,694	18.0	3.17	inside	locked
+text	play	canvas	326,664,386,674	18.0	10.90	inside	Die-cutter
+text	play	canvas	326,684,371,696	18.0	7.33	inside	$12,000
+text	play	canvas	457,665,496,677	18.0	3.17	inside	Rotary
+text	play	canvas	457,685,495,694	18.0	3.17	inside	locked
+text	play	canvas	588,665,626,674	18.0	10.90	inside	Folder
+text	play	canvas	588,684,633,696	18.0	7.33	inside	$14,000
+text	play	canvas	718,665,758,674	18.0	3.17	inside	Jumbo
+text	play	canvas	719,685,757,694	18.0	3.17	inside	locked
+text	play	canvas	850,665,880,674	18.0	10.90	inside	Dock
+text	play	canvas	850,684,888,696	18.0	7.33	inside	$9,000
+text	play	canvas	225,605,705,619	21.0	15.61	inside	An order is in. Click Accept on Local Grocer's order in the 
+screen	play	drawn
+shot	play	prototypes/flute-and-fold/evidence/play.png
+responds	changed	64
