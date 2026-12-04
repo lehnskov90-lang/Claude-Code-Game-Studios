@@ -12,15 +12,17 @@ Make me a tycoon game, that revolves around corrugator cardboard box.
 7. Goal: win the national retailer contract by reaching $250k in the bank and a 95% on-time delivery rate by day 15 (usual).
 8. a slice of the game, one short session from start to finish (usual)
 
-**Pitch:** Run a corrugated box plant: paper reels in, boxes out, keeping corrugator, printer, cutter and folder-gluer in balance while rush orders stack up and trucks wait at the dock.
+After play: It's a good prototype. But I want a more realistic simulation of a plant, with operators, planners, sales, maintenance, quality department, Lean consultant, Line manangers. And a more free layout. Like you start with a plot with a plant, nearly empty - sales get customers, start making a profit, expand and upgrade as time goes on. larger customers need contracts and require stock and so on. Also, taking insperation from the real life machines and factories would be great
+
+**Pitch:** Grow a corrugated box plant from an almost empty hall: lay out real-world machines where you like, hire operators, forklift drivers, sales, planners, maintenance, quality and line managers, win contracts that demand stock, and build your own corrugator.
 
 **Genre:** management tycoon (production line)
 
-**Controls:** mouse: click a tile to place a machine or conveyor (ghost preview with its price), click a machine to upgrade or set its speed, click an order to accept or decline; drag or WASD to pan, scroll to zoom; Space pause, 1/2/3 game speed. *(guessed)*
+**Controls:** mouse: pick a machine in the bottom toolbar and place it anywhere on free hall floor (ghost with price and IN/OUT ends), R rotates, Shift keeps placing, right-click or Esc cancels; click a machine for upgrades, contractor and sell (Del); side panel tabs Orders, Sales, Staff, Supply, Money; drag, WASD or arrows pan, wheel or Q/E zoom; Space or P pause, 1-4 game speed, M mute.
 
 **Question:** Is balancing a five-stage box line against a stream of orders, prices and rush jobs fun for 15 in-game days?
 
-**Hooks:** You see real boxes travel the line: flat board off the corrugator, printed, cut and folded, with the bottleneck shown as a growing pile of board in front of the slow machine.
+**Hooks:** You watch the plant work as a real one does: forklifts carry sheet pallets from the racking to a folder-gluer's infeed and finished pallets to the truck at the dock, operators stand at their machines, a technician walks to a breakdown, and a corrugator's flute wave runs once you build one.
 
 **Intent:** staged failure *(you said: bankrupt restarts; calm and busy seasons)*
 
@@ -30,42 +32,49 @@ Make me a tycoon game, that revolves around corrugator cardboard box.
 - View: 2.5D isometric · Camera: fixed angled isometric with pan and zoom
 
 ## First minute
-The plant opens with a corrugator already feeding a conveyor to a folder-gluer and the shipping dock. One order waits: "200 plain shipping boxes, Local Grocer, due day 2". You accept it and kraft board starts flowing; boxes stack on a pallet at the dock and money ticks up from the truck. A second order asks for *printed* boxes: the game points you to place a printer between corrugator and folder. It snaps in with its price, and the hook pays off: board piles up in front of the slow printer while the folder-gluer's stack light goes amber, starved. The first upgrade fixes it.
+The Greenfield plot: a bare hall with an office, one dock door, a rack holding 4 pallets of C sheets, 2 operators and a forklift driver. The hint points to the flexo folder-gluer; you place it where you like (R rotates). Local Grocer calls for 3 pallets of RSC shippers; you accept, the forklift feeds sheets to the infeed, the machine runs, boxes stack at the outfeed, the forklift loads the customer's truck and the money arrives. The next hint: hire a sales rep to bring in more customers.
 
 ## Challenge
-Days 1–2 teach the line. Around day 3 a big rush order lands while the paper reel price rises: capacity can't cover everyone, so you choose which customer gets served, and late orders cost penalties and reputation. Machines jam when pushed, and a jam must be fixed fast. Seasons alternate: busy weeks (rush orders, trucks waiting) and calm weeks (a trickle, time to retune). Going bankrupt restarts the plant. A difficulty setting (Easy/Normal/Hard) scales starting cash, paper prices, jam rate and order pressure.
+Days 1-2 teach the floor. Then the plant grows faster than its people: unmanned machines, a forklift that cannot keep up, breakdowns with no maintenance, sheet stock that runs out without a planner. Around day 3 the paper price jumps while orders and rush jobs pile up in peak season. Key accounts pay well but send call-off trucks with deadlines: a short load is a strike, three strikes lose the contract, and they expect safety stock. Wages and overhead come due each night; money below zero closes the plant. Easy / Normal / Hard scale cash, paper price, breakdowns and order pressure.
 
 ## Core loop
-- Accept orders (box type, quantity, price, due day), set your price per box, decline what you can't make.
-- Lay out and upgrade machines so the five stages stay balanced; watch where board piles up.
-- Ship pallets to trucks for money; pay paper, wages and late penalties.
-- End-of-day summary (earned, spent, on-time %), goals unlock new machines and box types; repeat to day 15, or go bankrupt and restart.
+- Lay out machines, racking, docks and utilities on free floor; extend the hall when it fills.
+- Hire the staff each part of the plant needs and watch the bottleneck move: crew, forklifts, desks, coverage.
+- Take spot orders, set prices, pitch key accounts and keep their stock.
+- Ship, get paid, pay wages, paper and overhead at day end; reach goals that unlock machines, products and accounts.
 
 ## Goal & fail state
-- Win: by day 15, $250k in the bank and a 95% on-time delivery rate, and the national retailer contract is yours.
+- Win: become a National supplier: ship 5 full call-offs to a national account (after Sheet plant, Converter with ISO 9001, and Integrated plant with your own corrugator).
 - Lose: money below zero at the end of a day: the plant closes and the run restarts.
 
 ## Features
-- [x] Five-stage line on an isometric grid (corrugator → printer → cutter → folder-gluer → shipping) with conveyors, ghost placement and visible board and boxes moving through it
-- [x] Throughput balance: each machine has a speed; buffer piles show the bottleneck; stack lights show running, starved, jammed
-- [x] Orders board: accept or decline, due days, rush orders, late penalties, on-time %
-- [x] Pricing: set your price per box type, which shifts how many orders come in
-- [x] Machine upgrades (speed, reliability) and jams you click to fix
-- [x] Unlocks by goals: plain shipping box → printed retail box → heavy double-wall board
-- [x] Paper reel price that moves day to day
-- [x] Busy and calm seasons alternating (thin stand-in)
-- [x] Difficulty setting: Easy / Normal / Hard
-- [x] Scenario select: "National Contract" plus one short alternate scenario (thin stand-in)
-- [x] Money in and out on screen with where it came from, goals now / today / run, and an end-of-day summary with a save
+- [x] Free layout on a plot: place, rotate and sell machines, racking, dock doors, reel store, boiler, starch kitchen, baler and offices anywhere on free hall floor; extend the hall twice
+- [x] Real-world machines drawn after real ones: flexo folder-gluer (feeder, print units, slotter, folder, counter-ejector), rotary and flatbed die-cutters, specialty folder-gluer, and a corrugator (reel stands, single facer, bridge, glue machine, double facer, slitter, knife, stacker)
+- [x] Staff roles: operators crew machines, forklift drivers move every pallet, sales reps bring leads and pitch, planners cut changeovers and buy material, maintenance fixes and prevents breakdowns, quality catches defects, line managers speed the floor, a Lean consultant runs kaizen steps (SMED, 5S, TPM, spaghetti diagram, quality circles)
+- [x] Forklift logistics: pallets travel rack to infeed, outfeed to rack or truck, delivery truck to rack, on paths around what you build
+- [x] Orders: spot offers with due days and rush jobs, late penalties, cancellations, on-time %
+- [x] Key accounts: Regional and National contracts won by a pitch, with call-off trucks on deadlines, strikes, and safety stock checked each night
+- [x] Products and board grades: RSC, printed RSC, double-wall, die-cut tray, crash-lock retail box on C, BC and E flute
+- [x] Own corrugator: needs boiler, starch kitchen and reel store; makes sheets from paper reels by grade, auto-planned by a planner
+- [x] ISO 9001 audit, defects and complaints
+- [x] Pricing per product that shifts demand; paper index that moves day to day with a strike spike
+- [x] Machine upgrades (speed, reliability, print units), breakdowns, contractors
+- [x] Goals that unlock machines, products and accounts: Sheet plant, Converter, Integrated plant, National supplier
+- [x] Peak and steady seasons; Easy / Normal / Hard; two scenarios (Greenfield, Turnaround)
+- [x] Money in and out by category, day-end summary, save at day end
 
 ## Your systems
-- machine line corrugator → printer → cutter → folder-gluer → shipping · in the slice
+- free layout on a plot, hall expansion · in the slice
+- staff roles: operators, forklift drivers, sales, planners, maintenance, quality, line managers, Lean consultant · in the slice
+- key accounts with contracts and stock · in the slice
+- own corrugator and paper reels · in the slice
+- real-world machine inspiration · in the slice
 - taking orders · in the slice
 - setting prices · in the slice
 - upgrading machines · in the slice
 - new machines and box types unlocked by goals · in the slice
 - set scenarios with their own target · thin stand-in *(guessed)*
-- busy and calm seasons · thin stand-in *(guessed)*
+- busy and calm seasons · in the slice
 - difficulty settings · in the slice *(guessed)*
 
 ## Keep
@@ -82,8 +91,8 @@ Days 1–2 teach the line. Around day 3 a big rush order lands while the paper r
 - long-run balance of money made and spent: grow it
 
 ## Build order
-1. The slice: the National Contract scenario, day 1 to day 15: the five-stage line with visible flow and bottlenecks, orders with rush jobs, pricing, upgrades and jams, unlocks, paper prices, seasons, difficulty, day summaries, the win at $250k and 95% on time, and the restart on bankruptcy.
-2. More scenarios and box types, tuned after play.
+1. The slice: Greenfield from an empty hall to National supplier: free layout, staff, forklifts, orders, accounts, corrugator, goals, seasons, difficulty, day summaries, bankruptcy restart.
+2. More scenarios, tuning of wages and prices after play.
 
 ---
 **Kill condition:** if balancing the line still feels like waiting rather than deciding after two tuning rounds. *(guessed)*
