@@ -16,11 +16,13 @@ After play: It's a good prototype. But I want a more realistic simulation of a p
 
 After play: It doesn't feel like want I asked for. And I don't need 2 different type of games, but both in one game. Think of all the isomectric simulation games, merged with factorio and shapez - but focused on the real life production of corrugated cardboard boxes. with corrugator -> printer -> die-cut -> folder-gluer - > warehouse -> shipping. A real production need raw materials (paper rolls), heating and glue (glue kitchen that produces glue for the corrugator only), you need at convayor transportation system, color mixing production, die-cut shop that makes and repairs the forms, printing mold shop that makes and repairs the printing mats, flexo machine (Printing on the sheets), flatbed die cut, rotating die cut, in-liner machines, folder-gluer, palletizer, strapper machine and wrapper machine. along with all the departments that is need to run a production. https://claude.ai/artifact/WaKfRXybJN2pVmAqaiG5Gu I have another games that focus on teaching Lean. I like the feel of it.
 
+After play: I feel like it's lacking goals and instructions. Ended up with a full warehouse and nothing getting out.
+
 **Pitch:** An isometric plant builder in the spirit of Factorio and shapez, about the real production of corrugated boxes: lay conveyors from paper reels and sheets through the corrugator, flexo, die-cutters, inliner and folder-gluer to the palletizer, strapper, wrapper, warehouse and the truck, feed the machines from the plate, ink and die shops, staff every department, and run it Lean.
 
 **Genre:** factory builder and management tycoon (conveyor logistics)
 
-**Controls:** mouse: the left rail opens build drawers (Converting, Corrugating, Packing, Logistics, Departments, Plant, Demolish); place a machine on free hall floor (ghost with price, IN and OUT arrows), R rotates, Shift keeps placing; conveyors and pipes: click a start tile, then an end tile (or drag), an end on an IN arrow turns into the machine; a smart diverter sends each item where it is wanted; X demolishes (drag clears an area); click a machine for its station view (status, rate, crew, upgrades, contractor, sell); right panel tabs Orders, Plan, Staff, Supply, Improve, Money; right-drag, WASD or arrows pan, wheel or Q/E zoom; Space or P pause, 1-4 game speed, M mute; right-click or Esc cancels.
+**Controls:** mouse: the left rail opens build drawers (Converting, Corrugating, Packing, Logistics, Departments, Plant, Demolish); place a machine on free hall floor (ghost with price, IN and OUT arrows), R rotates, Shift keeps placing; conveyors and pipes: click a start tile, then an end tile (or drag), an end on an IN arrow turns into the machine; a smart diverter sends each item where it is wanted; X demolishes (drag clears an area); click a machine for its station view (status, rate, crew, upgrades, contractor, sell); right panel tabs Orders, Plan, Staff, Supply, Improve, Money; right-drag, WASD or arrows pan, wheel or Q/E zoom; Space or P pause, 1-4 game speed, M mute; right-click or Esc cancels; H or the ? button opens the How to play guide (arrows turn pages); click a step on the goals card for how to do it, - folds the card.
 
 **Question:** Is building and balancing a whole corrugated box plant, from paper reels to wrapped pallets, fun when every conveyor, machine and department counts?
 
@@ -34,7 +36,7 @@ After play: It doesn't feel like want I asked for. And I don't need 2 different 
 - View: 2.5D isometric · Camera: fixed angled isometric with pan and zoom
 
 ## First minute
-An almost empty hall: an office, a sheet store with 12 stacks of C sheets, a warehouse, a dock door, 4 operators and a forklift driver. The coach points to Converting: you place a folder-gluer. Then Logistics, Conveyor: click the sheet store's OUT, then the folder-gluer's IN. Local Grocer offers 3 pallets of RSC shippers; you accept and sheets start rolling. A conveyor from the folder-gluer's OUT to the warehouse IN, the forklift loads the truck, the money comes in, and the coach says to hire a sales rep.
+An almost empty hall: an office, a sheet store with 12 stacks of C sheets, a warehouse, a dock door, 4 operators and a forklift driver. The How to play guide opens first; Got it closes it. The goals card lists goal 1 as five steps, and the coach points to Converting: you place a folder-gluer. Then Logistics, Conveyor: click the sheet store's OUT, then the folder-gluer's IN. Local Grocer offers 3 pallets of RSC shippers; you accept and sheets start rolling. A conveyor from the folder-gluer's OUT to the warehouse IN, the forklift loads the truck, the money comes in, and the coach says to hire a sales rep.
 
 ## Challenge
 Days 1-2 teach the belts. Then the plant grows faster than its people and its flow: printed boxes need plates and ink from shops you must build and staff, die-cut boxes need dies, a wrong item at an infeed blocks a belt until a diverter sorts it, changeovers eat the day, machines break with no maintenance, loose bundles sell at a discount without palletizer, strapper and wrapper. Around day 3 the paper price jumps; in peak season rush orders pile up. Contracts send call-off trucks with deadlines and expect safety stock: three short loads lose them. Your own corrugator needs reels, steam and glue by pipe. Wages and overhead come due each night; money below zero closes the plant. Easy / Normal / Hard scale cash, paper, breakdowns and order pressure.
@@ -61,6 +63,10 @@ Days 1-2 teach the belts. Then the plant grows faster than its people and its fl
 - [x] Lean: KPIs (OEE, WIP, lead time, FPY, on time), Lean improvements (5S, SMED, TPM, Kanban pull, Poka-yoke, Andon) by a consultant, and a Lean coach with tips on bottlenecks, WIP, changeovers and waste
 - [x] Orders, rush jobs, key-account contracts with call-offs, strikes and safety stock; prices per product
 - [x] ISO 9001 audit, defects, scrap and complaints; breakdowns, maintenance, contractors, upgrades
+- [x] Goals as step checklists on the goals card, each step with a how-to from the coach and an amber ring on where to click; each goal pays a cash reward
+- [x] How to play guide (H or ?): the plant and the chain, conveyors and diverters, a table of what each machine takes, makes and needs, people, KPIs and Lean
+- [x] Getting boxes out: accepting an order uses spare stock first; trucks take part loads when the warehouse is filling or a load waits too long; surplus stock sells to a broker at half price; warehouse FULL and forklift-cannot-reach warnings
+- [x] Each machine's station view says what it takes, makes and needs
 - [x] Hall extensions, peak and steady seasons, paper index, Easy / Normal / Hard, day-end summary, save at day end
 
 ## Your systems
@@ -79,6 +85,8 @@ Days 1-2 teach the belts. Then the plant grows faster than its people and its fl
 - new machines and box types unlocked by goals · in the slice
 - busy and calm seasons · in the slice
 - difficulty settings · in the slice *(guessed)*
+- goal checklists, rewards and the How to play guide · in the slice
+- part loads, stock allocation and the broker · in the slice
 
 ## Keep
 -

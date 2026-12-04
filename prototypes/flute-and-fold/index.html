@@ -180,6 +180,24 @@ const OBJ = {
   colourkitchen: { name: 'Colour kitchen', cat: 'Departments', L: 3, D: 3, cost: 'costColourKitchen', type: 'room', cap: 'capShop', unlock: 'g1', info: 'Mixes each job\'s ink colours.' },
   dieshop: { name: 'Die shop', cat: 'Departments', L: 4, D: 3, cost: 'costDieShop', type: 'room', cap: 'capShop', unlock: 'g2', info: 'Makes and repairs flat and rotary cutting dies.' },
 };
+// What each building takes, makes and needs: shown in its station view and the guide
+const IO = {
+  fg: ['sheet stacks or printed / die-cut blanks', 'bundles of folded, glued boxes', '3 operators'],
+  flexo: ['plain sheet stacks', 'printed sheets', '2 operators, a plate from the plate shop, ink from the colour kitchen'],
+  flatbed: ['printed E-flute sheets', 'crash-lock blanks', '2 operators, a flat die from the die shop'],
+  rdc: ['plain C sheets', 'die-cut trays as bundles', '2 operators, a rotary die from the die shop'],
+  inliner: ['sheets', 'finished printed, die-cut, glued bundles in one pass', '4 operators, plate, ink and rotary die'],
+  corrugator: ['paper reels', 'sheet stacks of C, BC or E board', '4 operators, a steam pipe and a glue pipe'],
+  palletizer: ['bundles', 'a pallet of 2 bundles of one job', 'nothing: automatic'],
+  strapper: ['pallets', 'strapped pallets', 'nothing: automatic'],
+  wrapper: ['strapped pallets', 'wrapped pallets, full price', 'nothing: automatic'],
+  sheetstore: ['bought sheets (SUPPLY tab)', 'sheet stacks for the jobs in the plan', 'nothing'],
+  reelstore: ['bought paper reels (SUPPLY tab)', 'reels for the corrugator', 'nothing'],
+  warehouse: ['bundles and pallets', 'loads for the trucks, by forklift', 'a forklift driver and a free path to a dock'],
+  dock: ['trucks', 'deliveries and money', 'a forklift driver'],
+  boiler: ['', 'steam, by red pipe', 'a pipe touching the corrugator'],
+  gluekitchen: ['', 'starch glue, by cream pipe', 'a pipe touching the corrugator'],
+};
 const TOOLS = {
   belt: { name: 'Conveyor', cost: 'costBelt', info: 'Click a start tile, then an end tile. Ends on an IN arrow turn into it.' },
   diverter: { name: 'Smart diverter', cost: 'costDiverter', info: 'Sends each item forward, left or right: to the machine that wants it.' },
@@ -247,8 +265,8 @@ function money$(n) { return (n < 0 ? '-$' : '$') + Math.round(Math.abs(n)).toLoc
 function short$(n) { const a = Math.abs(n); const s = a >= 1000 ? (a / 1000).toFixed(a >= 100000 ? 0 : 1) + 'k' : Math.round(a) + ''; return (n < 0 ? '-$' : '$') + s; }
 function randInt(a, b) { return a + Math.floor(rng() * (b - a + 1)); }
 function clockStr(h) { const hh = Math.floor(h), mm = Math.floor((h - hh) * 60); return `${hh < 10 ? '0' : ''}${hh}:${mm < 10 ? '0' : ''}${mm}`; }
-function ledger() { return { sales: 0, penalties: 0, refunds: 0, sheets: 0, reels: 0, tools: 0, energy: 0, wages: 0, overhead: 0, build: 0, upgrades: 0, repairs: 0, hiring: 0, consulting: 0, sold: 0 }; }
-const INCOME_KEYS = ['sales', 'sold'];
+function ledger() { return { sales: 0, rewards: 0, penalties: 0, refunds: 0, sheets: 0, reels: 0, tools: 0, energy: 0, wages: 0, overhead: 0, build: 0, upgrades: 0, repairs: 0, hiring: 0, consulting: 0, sold: 0 }; }
+const INCOME_KEYS = ['sales', 'rewards', 'sold'];
 
 // ---- Camera and iso projection --------------------------------------------------------
 const TW = 32, TH = 16;
@@ -653,7 +671,7 @@ DRAW.dieshop = function (o, L, D, run, a, t) {
 
 // ---- State ------------------------------------------------------------------------------
 let scene, state, floats = [], parts = [], uiButtons = [], banner = null;
-const ui = { tool: null, rot: 0, selected: null, tab: 'orders', drawer: null, titleDf: 1, pending: null, drag: null, ghostOk: false, ghost: null, ghostWhy: null, preview: null };
+const ui = { tool: null, rot: 0, selected: null, tab: 'orders', drawer: null, titleDf: 1, pending: null, drag: null, ghostOk: false, ghost: null, ghostWhy: null, preview: null, goalsOpen: true, coachPin: null, help: null };
 const SAVE_KEY = 'flute-and-fold-save-v3';
 function reset() { newRun(ui.titleDf); }
 function newRun(df) {
@@ -984,8 +1002,13 @@ function makeOffer(prod, rush, o = {}) {
   return off;
 }
 function acceptOffer(off) {
-  state.offers = state.offers.filter(o => o !== off); off.t0 = state.workH; state.orders.push(off);
-  addJob(off.product, off.qty, off.id, null, off.cust, off.col); sfx.click(); events.push({ type: 'accept', id: off.id });
+  state.offers = state.offers.filter(o => o !== off); off.t0 = state.workH;
+  const need = off.qty * tune.bundlesPerPallet; off.left = need; state.orders.push(off);
+  let got = 0; // plain boxes already in the warehouse go to the new order first; printed ones carry another customer's print
+  if (!PRODUCTS[off.product].print) for (const w of warehouses()) for (const it of w.items) if (it.p === off.product && !it.o && it.a === null && !it.res && got + units(it) <= need) { it.o = off.id; got += units(it); }
+  if (got) log(`${got} bundles from stock went to ${off.cust}`, COL.teal);
+  if (got < need) { const j = addJob(off.product, off.qty, off.id, null, off.cust, off.col); j.stacks = need - got; }
+  sfx.click(); events.push({ type: 'accept', id: off.id });
 }
 function addJob(prod, qty, order, acct, cust, col) {
   const j = { id: state.nextId++, product: prod, qty, stacks: qty * tune.bundlesPerPallet, released: 0, done: 0, order: order || null, acct: acct === undefined ? null : acct, cust: cust || 'Stock', col: col || COL.inks[0], dk: (cust || 'Stock') + '|' + prod, ink: 'ready' };
@@ -1054,8 +1077,8 @@ function updateTrucks(gh) {
     if (tr.phase === 'queue') { const d = freeDock(); if (d) { tr.dock = d.id; tr.phase = 'arrive'; tr.t = 0; } continue; }
     if (!objById(tr.dock)) { tr.dock = null; tr.phase = 'queue'; continue; }
     tr.t += gh;
-    if (tr.phase === 'arrive' && tr.t >= tune.truckMoveHours) { tr.phase = 'docked'; tr.t = 0; }
-    else if (tr.phase === 'docked') { if (tr.inc === 0 && (tr.loaded >= tr.need || (tr.acct !== null && state.workH > tr.deadline))) { departTruck(tr); tr.phase = 'leave'; tr.t = 0; } }
+    if (tr.phase === 'arrive' && tr.t >= tune.truckMoveHours) { tr.phase = 'docked'; tr.t = 0; if (tr.order) tr.deadline = state.workH + tune.truckWaitHours; }
+    else if (tr.phase === 'docked') { if (tr.inc === 0 && (tr.loaded >= tr.need || ((tr.acct !== null || tr.order) && state.workH > tr.deadline))) { departTruck(tr); tr.phase = 'leave'; tr.t = 0; } }
     else if (tr.phase === 'leave' && tr.t >= tune.truckMoveHours) tr.gone = true;
   }
   state.trucks = state.trucks.filter(t => !t.gone);
@@ -1064,14 +1087,19 @@ function departTruck(tr) {
   const dk = objById(tr.dock); const c = dk ? dk.c + 1.5 : 10, r = FRONT_R + 1;
   if (tr.order) {
     const ord = state.orders.find(o => o.id === tr.order); if (!ord) return;
+    ord.truck = null;
+    if (tr.loaded <= 0) { log(`${ord.cust}'s truck left empty: nothing ready in the warehouse`, COL.amberDark); return; }
     const value = tr.value * ord.price, late = ord.late || state.day > ord.due, pen = late ? value * tune.latePenalty : 0, refund = tr.defects * ord.price / tune.bundlesPerPallet * tune.complaintRefund;
     state.money += value - pen - refund; state.today.sales += value; state.today.penalties += pen; state.today.refunds += refund;
-    state.delivered++; state.palletsShipped += ord.qty; state.leads.push(state.workH - ord.t0); if (state.leads.length > 10) state.leads.shift();
-    if (!late) { state.onTime++; state.rep = Math.min(100, state.rep + tune.onTimeRep); }
+    ord.left -= tr.loaded; state.palletsShipped += Math.round(tr.loaded / tune.bundlesPerPallet);
     if (tr.defects) { state.rep -= tune.complaintRep * Math.min(3, tr.defects); log(`${ord.cust} complained: ${tr.defects} defective bundle${tr.defects > 1 ? 's' : ''}`, COL.red); }
-    if (tr.value < ord.qty * 0.97) log(`${ord.cust} paid less: not wrapped on pallets`, COL.amberDark);
+    if (tr.value < tr.loaded / tune.bundlesPerPallet * 0.97) log(`${ord.cust} paid less: not wrapped on pallets`, COL.amberDark);
+    floatAt(c, r, 50, '+' + money$(value - pen - refund), late || refund ? COL.amberDark : COL.teal, 18); sfx.cash();
+    if (ord.left > 0) { log(`Part load to ${ord.cust}: ${Math.ceil(ord.left / tune.bundlesPerPallet)} pallets still to go`, COL.blue); events.push({ type: 'partship', id: ord.id, value }); return; }
+    state.delivered++; state.leads.push(state.workH - ord.t0); if (state.leads.length > 10) state.leads.shift();
+    if (!late) { state.onTime++; state.rep = Math.min(100, state.rep + tune.onTimeRep); }
     state.orders = state.orders.filter(o => o !== ord);
-    floatAt(c, r, 50, '+' + money$(value - pen - refund), late || refund ? COL.amberDark : COL.teal, 18); sfx.cash(); events.push({ type: 'ship', id: ord.id, value, late });
+    events.push({ type: 'ship', id: ord.id, value, late });
   } else if (tr.acct !== null) {
     const A = ACCOUNTS[tr.acct], a = state.accounts[tr.acct];
     const value = tr.value * A.price, missing = Math.ceil((tr.need - tr.loaded) / tune.bundlesPerPallet), pen = missing * A.price * tune.shortfallPenalty, refund = tr.defects * A.price / tune.bundlesPerPallet * tune.complaintRefund;
@@ -1085,12 +1113,22 @@ function departTruck(tr) {
     events.push({ type: 'calloff', acct: tr.acct, loaded: tr.loaded, need: tr.need });
   }
 }
-function scheduleShipments() {
+function whFill() { const cap = warehouses().length * tune.warehouseCap; return cap ? warehouses().reduce((a, o) => a + whUnits(o), 0) / cap : 0; }
+function scheduleShipments() { // a truck comes for the whole order, or for a part load when nothing more is coming or the warehouse fills up
+  const fill = whFill();
   for (const ord of state.orders) {
     if (ord.truck && truckById(ord.truck)) continue;
-    const need = ord.qty * tune.bundlesPerPallet;
-    if (unitsFor(it => it.o === ord.id && !it.res) >= need) { const tr = newTruck({ product: ord.product, need, order: ord.id, col: ord.col }); ord.truck = tr.id; state.trucks.push(tr); }
+    const avail = unitsFor(it => it.o === ord.id && !it.res); if (!avail) continue;
+    const making = state.jobs.some(j => j.order === ord.id);
+    if (avail >= ord.left || !making || fill >= tune.warehouseCallFill) { const tr = newTruck({ product: ord.product, need: ord.left, order: ord.id, col: ord.col }); ord.truck = tr.id; state.trucks.push(tr); }
   }
+}
+function surplusItems() { const out = []; for (const w of warehouses()) for (const it of w.items) if (!it.o && !it.res && (it.a === null || state.accounts[it.a].status !== 'active')) out.push([w, it]); return out; }
+function sellSurplus() {
+  const s = surplusItems(); if (!s.length) { sfx.bad(); return; }
+  let v = 0, n = 0; for (const [w, it] of s) { v += itemValue(it) * state.prices[it.p] * tune.brokerFactor; n += units(it); w.items = w.items.filter(x => x !== it); }
+  v = Math.round(v); state.money += v; state.today.sold += v; sfx.cash();
+  log(`A broker bought ${n} surplus bundles for ${money$(v)}`, COL.teal); events.push({ type: 'broker', n, v });
 }
 
 // ---- Supply -------------------------------------------------------------------------------
@@ -1324,14 +1362,16 @@ function cancelTask(f) {
   f.task = null; f.phase = 'idle'; f.path = [];
 }
 function assignTasks() {
+  state.noReach = false;
   const trs = state.trucks.filter(t => t.phase === 'docked' && t.need - t.loaded - t.inc > 0);
   if (!trs.length) return;
   for (const f of state.forklifts) {
     if (f.phase !== 'idle') continue;
     const b = bfs(Math.floor(f.c), Math.floor(f.r)); let best = null;
     for (const tr of trs) {
-      if (tr.need - tr.loaded - tr.inc <= 0) continue; const dk = objById(tr.dock); if (!dk || !nearestAccess(b, access(dk))) continue;
-      for (const w of warehouses()) { const it = w.items.find(x => itemFor(tr, x)); if (!it) continue; const wa = nearestAccess(b, access(w)); if (!wa) continue; if (!best || wa.d < best.wa.d) best = { tr, w, it, wa, dk }; }
+      if (tr.need - tr.loaded - tr.inc <= 0) continue; const dk = objById(tr.dock);
+      const dockOk = dk && nearestAccess(b, access(dk));
+      for (const w of warehouses()) { const it = w.items.find(x => itemFor(tr, x)); if (!it) continue; const wa = nearestAccess(b, access(w)); if (!wa || !dockOk) { state.noReach = true; continue; } if (!best || wa.d < best.wa.d) best = { tr, w, it, wa, dk }; }
     }
     if (!best) continue;
     best.it.res = true; const u = units(best.it); best.tr.inc += u;
@@ -1458,7 +1498,9 @@ function checkGoals() {
     if (v >= tt) {
       state.goalsDone.push(g.id); sfx.goal();
       if (g.id === 'g5') { state.result = { win: true }; state.gained = 'National supplier!'; state.score = state.day; clearSave(); savedGame = null; scene = 'results'; return; }
-      showBanner(`${g.tier}: ${g.text()}`, 'Unlocked: ' + g.unlock, COL.teal);
+      const rew = goalReward(g); state.money += rew; state.today.rewards += rew; ui.coachPin = null;
+      showBanner(`Goal reached: ${g.tier}`, `Reward ${money$(rew)}. Unlocked: ${g.unlock}`, COL.teal);
+      log(`Goal reward: ${money$(rew)}`, COL.teal);
       for (let i = 0; i < 24; i++) parts.push({ screen: true, x: 220, y: 100, vx: (rng() - 0.5) * 320, vy: -rng() * 260, t: 0, life: 1.2, col: [COL.kraft, COL.amber, COL.teal][i % 3] });
       events.push({ type: 'goal', id: g.id });
     }
@@ -1471,14 +1513,52 @@ function scripted() {
 // ---- The Lean coach ------------------------------------------------------------------------
 function connected(a, b) { return !!(a && b && downstream(a).includes(b.id)); }
 function reachesShipping(o, depth = 0) { if (!o || depth > 6) return false; const ds = downstream(o).map(objById).filter(Boolean); return ds.some(x => x.kind === 'warehouse' || (OBJ[x.kind].type === 'pack' && reachesShipping(x, depth + 1))); }
+// Each goal as concrete steps: [text, done, how to do it, what to point at]
+function anyConn(ka, kb) { const B = Array.isArray(kb) ? kb : [kb]; return state.objs.some(a => a.kind === ka && state.objs.some(b => B.includes(b.kind) && connected(a, b))); }
+const GOAL_STEPS = {
+  g1: [
+    ['Place a folder-gluer', () => has('fg') || state.delivered > 0, 'Open CONVERT on the left rail, pick the folder-gluer and click a free spot in the hall. R turns it before you place it. Leave room in front of its IN and OUT arrows.', 'cat:Converting'],
+    ['Conveyor: sheet store to folder-gluer', () => anyConn('sheetstore', 'fg') || state.delivered > 0, 'Open LOGISTICS and pick Conveyor. Click the amber OUT arrow beside the sheet store, then the teal IN arrow of the folder-gluer. The belt bends once and turns into the machine.', 'cat:Logistics'],
+    ['Accept the first order', () => state.orders.length > 0 || state.delivered > 0, 'The ORDERS tab on the right lists offers from customers. Accept one: the sheet store starts sending sheet stacks for it.', 'accept'],
+    ['Conveyor: folder-gluer to warehouse', () => state.objs.some(o => o.kind === 'fg' && reachesShipping(o)) || state.delivered > 0, 'Run a conveyor from the folder-gluer OUT arrow to the warehouse IN arrow. Finished bundles wait there for the truck.', 'cat:Logistics'],
+    ['Ship it: the forklift loads the truck', () => state.delivered > 0, 'When the boxes are in the warehouse a truck backs up to the dock and the forklift loads it. Speed time up with 2x, 4x or 8x at the top.', null],
+  ],
+  g2: [
+    ['Hire a sales rep', () => staffCount('sales') > 0, 'STAFF tab: press + on Sales reps. They sit in the office and bring more offers.', 'tab:staff'],
+    ['Pack on pallets: palletizer, strapper, wrapper', () => ['palletizer', 'strapper', 'wrapper'].every(has), 'PACKING: put them between the folder-gluer and the warehouse and join them with conveyors: palletizer, strapper, wrapper, warehouse. Wrapped pallets earn the full price; loose bundles only 75%.', 'cat:Packing'],
+    ['Build a plate shop and a colour kitchen', () => has('plateshop') && has('colourkitchen'), 'DEPTS: the plate shop makes printing plates, the colour kitchen mixes each job\'s ink. Printed boxes need both.', 'cat:Departments'],
+    ['Hire a plate maker and an ink technician', () => staffCount('platemaker') > 0 && staffCount('inktech') > 0, 'STAFF tab: they work in their shops. Without them no plate or ink is made, and the flexo waits.', 'tab:staff'],
+    ['A flexo printer feeding a folder-gluer', () => anyConn('flexo', 'fg'), 'Printed boxes go sheet store, flexo, folder-gluer. Where plain sheets must skip the flexo, put a smart diverter on the belt: it sends each sheet to the machine that wants it.', 'cat:Converting'],
+    [() => `Deliver ${tune.g2Orders} orders (${state.delivered}/${tune.g2Orders})`, () => state.delivered >= tune.g2Orders, 'Accept orders you can make in time. The PLAN tab shows every job and whether its plate, ink and die are ready.', 'tab:orders'],
+  ],
+  g3: [
+    ['Hire a planner', () => staffCount('planner') > 0, 'STAFF tab. A planner buys sheets for you, releases only jobs whose tools are ready, and groups same jobs to cut changeovers.', 'tab:staff'],
+    ['Build a quality lab and hire inspectors', () => has('qualitylab') && qualCov() >= tune.certCoverage, `DEPTS: the quality lab, then hire inspectors until quality coverage reaches ${Math.round(tune.certCoverage * 100)}%. They catch defects before customers do.`, 'cat:Departments'],
+    ['Pass the ISO 9001 audit', () => state.cert, 'IMPROVE tab: book the audit. The auditors stay a few hours; keep the inspectors on.', 'tab:improve'],
+    ['Die-cutting: a die shop, a die maker and a die-cutter', () => has('dieshop') && staffCount('diemaker') > 0 && (has('flatbed') || has('rdc')), 'New products: trays on the rotary die-cutter, crash-lock boxes go flexo, flatbed, folder-gluer. The die shop makes the dies.', 'cat:Departments'],
+    [() => `Deliver ${tune.g3Orders} orders (${state.delivered}/${tune.g3Orders})`, () => state.delivered >= tune.g3Orders, 'Keep the trucks going. Once certified, regional contracts open in ORDERS: pitch them with a sales rep.', 'tab:orders'],
+  ],
+  g4: [
+    ['Build a reel store, steam boiler and glue kitchen', () => has('reelstore') && has('boiler') && has('gluekitchen'), 'BOARD drawer. The corrugator makes your own sheets from paper reels; it needs heat and starch glue.', 'cat:Corrugating'],
+    ['Place a corrugator and give it 4 operators', () => state.objs.some(o => o.kind === 'corrugator' && o.crewHave >= tune.crewCorrugator), 'It is 16 tiles long: extend the hall in PLANT if it will not fit. Hire operators in STAFF.', 'cat:Corrugating'],
+    ['Pipe steam and glue to the corrugator', () => state.objs.some(o => o.kind === 'corrugator' && o.steam && o.glue), 'Steam pipe from the boiler and glue pipe from the glue kitchen, each touching the corrugator. Pipes run overhead, over conveyors.', 'cat:Corrugating'],
+    ['Conveyors: reel store to corrugator to converting', () => anyConn('reelstore', 'corrugator') && anyConn('corrugator', CONV), 'Reels go into the corrugator IN; its OUT feeds your converting line like the sheet store does. Buy reels in SUPPLY, or let a planner do it.', 'cat:Logistics'],
+    [() => `Make ${tune.g4Sheets} sheet stacks (${state.sheetsMade}/${tune.g4Sheets})`, () => state.sheetsMade >= tune.g4Sheets, 'Run the corrugator. Changing board grade costs a changeover: group jobs by grade.', null],
+  ],
+  g5: [
+    ['Pitch a national account', () => state.accounts.some((a, i) => ACCOUNTS[i].tier === 'National' && a.status !== 'open'), 'ORDERS tab, Key accounts: press Pitch. It needs quality coverage of 80% and a free sales rep.', 'tab:orders'],
+    ['Keep its safety stock in the warehouse', () => state.accounts.some((a, i) => ACCOUNTS[i].tier === 'National' && a.status === 'active' && freeStock(ACCOUNTS[i].product, i) >= ACCOUNTS[i].stock * tune.bundlesPerPallet), 'A planner schedules stock jobs for contracts. Short call-offs are strikes: three and the contract is lost.', 'tab:plan'],
+    [() => `Deliver ${tune.nationalCalloffsToWin} full national call-offs (${state.nationalCalloffs}/${tune.nationalCalloffsToWin})`, () => state.nationalCalloffs >= tune.nationalCalloffsToWin, 'Each call-off truck waits a few hours. Have the pallets ready before it comes.', null],
+  ],
+};
+function currentGoal() { return GOALS.find(g => !state.goalsDone.includes(g.id)); }
+function goalReward(g) { return tune.goalReward * (GOALS.indexOf(g) + 1); }
+function goalSteps(g) { return (GOAL_STEPS[g.id] || []).map(([tx, done, hint, target]) => ({ text: typeof tx === 'function' ? tx() : tx, done: !!done(), hint, target })); }
 function coachMsg() {
-  const ss = state.objs.find(o => o.kind === 'sheetstore'), fg = state.objs.find(o => o.kind === 'fg');
-  if (!fg) return { k: 't1', title: 'Welcome to your plant', text: 'An almost empty hall: a sheet store, a warehouse, a dock. Open Converting on the left and place a folder-gluer. R turns it.', target: 'cat:Converting' };
-  if (!connected(ss, fg) && !state.delivered) return { k: 't2', title: 'Lay a conveyor', text: 'Logistics, then Conveyor. Click the sheet store\'s OUT arrow, then the folder-gluer\'s IN arrow. The belt turns into the machine by itself.', target: 'cat:Logistics' };
-  if (!state.delivered && !state.orders.length && state.offers.length) return { k: 't3', title: 'Your first customer', text: 'Local Grocer wants RSC shippers. Accept the order on the right: the sheet store starts sending sheets.', target: 'accept' };
-  if (!state.delivered && !reachesShipping(fg)) return { k: 't4', title: 'Get boxes to the warehouse', text: 'Run a conveyor from the folder-gluer\'s OUT to the warehouse IN. Forklifts load the truck from there.', target: 'cat:Logistics' };
-  if (!state.delivered && !has('palletizer')) return { k: 't5', title: 'Pack it properly', text: 'Loose bundles sell at a discount. A palletizer, strapper and stretch wrapper on the way to the warehouse earn the full price.', target: 'cat:Packing' };
-  if (state.delivered && !staffCount('sales')) return { k: 't6', title: 'First delivery', text: 'Customers come faster with a sales rep. Hire one in Staff: they sit in the office.', target: 'tab:staff' };
+  const g = currentGoal(), steps = g ? goalSteps(g) : [];
+  if (ui.coachPin && g && ui.coachPin.g === g.id && state.t - ui.coachPin.t < 20) { const s = steps[ui.coachPin.i]; if (s) return { k: 'pin', title: (s.done ? 'Done: ' : 'How to: ') + s.text, text: s.hint, target: s.done ? null : s.target }; }
+  if (whFill() >= 0.9) return { k: 'full', title: 'Warehouse full', text: 'Nothing can get in, so the belts back up. Trucks now come for part loads; sell surplus to a broker in SUPPLY, build another warehouse, or hire another forklift driver.', target: 'tab:supply' };
+  if (state.noReach) return { k: 'reach', title: 'Forklifts cannot get through', text: 'A truck waits, but no forklift can reach the warehouse or the dock. Keep a free floor path between them: forklifts drive over conveyors, never through machines.' };
   const broken = state.objs.find(m => m.broken && !m.techId && m.contractorT <= 0);
   if (broken && !staffCount('maint')) return { k: 'maint', title: 'Breakdown', text: `The ${OBJ[broken.kind].name.toLowerCase()} is down. Click it to call a contractor, or build a maintenance workshop and hire technicians.` };
   const jam = state.objs.find(m => jamRecent(m) && m.jam);
@@ -1487,6 +1567,9 @@ function coachMsg() {
   if (nt) { const S = SHOP[nt.missing]; return { k: 'tool' + nt.missing, title: 'Waiting for tooling', text: `The ${OBJ[nt.kind].name.toLowerCase()} waits for a ${S.name}. ${roomCap(S.room) ? 'More ' + ROLES.find(R => R.k === S.role).name.toLowerCase() + ' make it sooner.' : 'Build a ' + OBJ[S.room].name.toLowerCase() + ' and staff it.'} A planner holds back jobs until their tools are ready.` }; }
   if (state.trucks.some(t => t.phase === 'docked') && !staffCount('forklift')) return { k: 'fork', title: 'A truck is waiting', text: 'Nobody can load it: hire a forklift driver.' };
   if (state.trucks.some(t => t.phase === 'queue')) return { k: 'dock', title: 'Trucks queue on the road', text: 'Waiting is waste. A second dock door on the front wall lets two trucks load at once.' };
+  const nx = steps.find(s => !s.done);
+  const nextMsg = nx ? { k: 'next' + g.id + steps.indexOf(nx), title: 'Next step: ' + nx.text, text: nx.hint, target: nx.target } : null;
+  if (nextMsg && (Math.floor(state.t / 12) % 2 === 0 || state.goalsDone.length === 0)) return nextMsg;
   if (state.wip > tune.kanbanCap * 1.3 && !leanHas('kanban')) return { k: 'wip', title: 'Inventory on the floor', text: `${state.wip} items wait on belts and in buffers. That's money standing still and a longer lead time. Kanban pull releases sheets only when there is room.` };
   const cms = convMachines().filter(m => m.day.tAvail > 1);
   const chg = cms.find(m => m.day.tChange / m.day.tAvail > 0.25);
@@ -1496,6 +1579,7 @@ function coachMsg() {
     if (u > 0.75) return { k: 'bn' + bn.id, title: 'Your bottleneck', text: `The ${OBJ[bn.kind].name.toLowerCase()} runs ${Math.round(u * 100)}% of the time while others wait. The plant can only go as fast as this machine: speed it up, or add another.` };
   }
   if (!state.cert && state.delivered >= 3 && !has('qualitylab')) return { k: 'iso', title: 'Quality', text: 'Bigger customers want ISO 9001. Build a quality lab, hire inspectors, then book the audit in Improve.' };
+  if (nextMsg) return nextMsg;
   return { k: 'idle', title: 'Lean coach', text: 'Watch the belts: where items pile up is your bottleneck, and where a machine waits is waste.' };
 }
 
@@ -1610,6 +1694,14 @@ const scenes = {
   },
   play: {
     update(dt) {
+      if (ui.help !== null) {
+        clicksAsButtons();
+        if (pressed('Escape') || pressed('KeyH') || pressed('Enter')) { ui.help = null; hit.delete('Escape'); hit.delete('Enter'); }
+        else if (pressed('ArrowRight')) ui.help = Math.min(HELP.length - 1, ui.help + 1);
+        else if (pressed('ArrowLeft')) ui.help = Math.max(0, ui.help - 1);
+        return;
+      }
+      if (pressed('KeyH')) { ui.help = 0; return; }
       if (pressed('Escape') && (ui.tool || ui.selected || ui.drawer)) { ui.tool = null; ui.selected = null; ui.drawer = null; ui.pending = null; hit.delete('Escape'); }
       if (pressed('KeyP') || pressed('Space') || pressed('Escape')) { scene = 'pause'; return; }
       ['Digit1', 'Digit2', 'Digit3', 'Digit4'].forEach((k, i) => { if (pressed(k)) state.speed = i; });
@@ -1656,8 +1748,8 @@ const scenes = {
     draw() { drawPlay(); drawEnd(true); },
   },
 };
-function startNew() { newRun(ui.titleDf); scene = 'play'; sfx.click(); showBanner('Day 1', 'An almost empty hall. Build the line, win the customers, grow the plant.', COL.ink); }
-function continueGame() { const g = loadSave() || savedGame; if (!g) return; state = g.state; seed = g.seed; rebuildGrid(); syncStaff(); floats = []; parts = []; ui.tool = null; ui.selected = null; cam.z = tune.zoomStart; centerOn(HALL.c + 12, HALL.r + 11); scene = 'dayend'; }
+function startNew() { newRun(ui.titleDf); scene = 'play'; ui.help = 0; ui.goalsOpen = true; ui.coachPin = null; sfx.click(); showBanner('Day 1', 'An almost empty hall. Build the line, win the customers, grow the plant.', COL.ink); }
+function continueGame() { const g = loadSave() || savedGame; if (!g) return; state = g.state; seed = g.seed; state.today = Object.assign(ledger(), state.today); state.total = Object.assign(ledger(), state.total); for (const o of state.orders) if (o.left === undefined) o.left = o.qty * tune.bundlesPerPallet; ui.help = null; rebuildGrid(); syncStaff(); floats = []; parts = []; ui.tool = null; ui.selected = null; cam.z = tune.zoomStart; centerOn(HALL.c + 12, HALL.r + 11); scene = 'dayend'; }
 function startDay() { scene = 'play'; sfx.click(); showBanner(`Day ${state.day}: ${season().name}`, state.news.join('  |  ') || 'The shift starts.', season().kind === 'busy' ? COL.amberDark : COL.teal); }
 
 // ---- UI widgets: paper cards, pill buttons ---------------------------------------------------
@@ -1858,6 +1950,7 @@ function drawWorldOverlay(t) {
       const w = textW(s, 12, 'bold') + 16; rr(x - w / 2, y - 10, w, 20, 10, 'rgba(251,246,234,0.95)', COL.amberDark, 1.5); text(s, x, y + 1, 12, COL.ink, 'center', 'bold');
     }
   }
+  for (const wh of warehouses()) if (whUnits(wh) >= tune.warehouseCap) { const [c, r] = objCenter(wh); const [x, y] = w2s(...P(c, r, 60)); const pl = 1 + Math.sin(t * 6) * 0.05; ctx.save(); ctx.translate(x, y); ctx.scale(pl, pl); rr(-40, -13, 80, 26, 13, COL.red, '#fffdf7', 2); text('FULL', 0, 1, 14, '#fffdf7', 'center', 'bold'); ctx.restore(); }
   const showPortLabels = ui.tool === 'belt' || ui.tool === 'diverter';
   if (showPortLabels && cam.z > 0.4) for (const o of state.objs) for (const [ti, lbl, col] of [[o.inTile, 'IN', COL.teal], [o.outTile, 'OUT', COL.amberDark]]) { if (ti < 0) continue; const [x, y] = w2s(...P(ti % PLOT_C + 0.5, ((ti / PLOT_C) | 0) + 0.5, 14)); rr(x - 17, y - 9, 34, 18, 9, col); text(lbl, x, y + 1, 11, '#fffdf7', 'center', 'bold'); }
   for (const tr of state.trucks) if (tr.phase === 'docked') {
@@ -1906,8 +1999,9 @@ function drawHUD(t) {
   let tx = 200; tiles.forEach(([l, v, c], i) => { const tw = i === 0 ? 108 : 80; kpiTile(tx, 7, tw, l, v, c); tx += tw + 4; });
   button(902, 13, 36, 30, 'II', () => { scene = 'pause'; }, { size: 14 });
   ['1x', '2x', '4x', '8x'].forEach((s, i) => button(942 + i * 40, 13, 36, 30, s, () => { state.speed = i; }, { size: 13, dark: state.speed === i }));
-  button(1104, 13, 74, 30, muted ? 'Sound off' : 'Sound on', () => setMuted(!muted), { size: 12 });
-  const se = season(); chip(1186, 18, se.kind === 'busy' ? 'PEAK' : 'STEADY', se.kind === 'busy' ? COL.amberDark : COL.teal, 11);
+  button(1104, 13, 56, 30, muted ? 'Muted' : 'Sound', () => setMuted(!muted), { size: 12 });
+  button(1164, 13, 30, 30, '?', () => { ui.help = 0; sfx.click(); }, { size: 15, primary: true });
+  const se = season(); chip(1200, 18, se.kind === 'busy' ? 'PEAK' : 'STEADY', se.kind === 'busy' ? COL.amberDark : COL.teal, 11);
   drawRail(t); drawGoalsCard(); drawRightPanel(t); drawCoach(t);
   if (ui.drawer) drawDrawer(t);
   if (ui.tool) {
@@ -1923,6 +2017,71 @@ function drawHUD(t) {
     ctx.globalAlpha = 1;
   }
   for (const p of parts) if (p.screen) { ctx.fillStyle = p.col; ctx.globalAlpha = Math.max(0, 1 - p.t / p.life); ctx.fillRect(p.x, p.y, 6, 4); ctx.globalAlpha = 1; }
+  if (ui.help !== null) drawHelp(t);
+}
+// Word-wrapped text; returns the y below the last line
+function wrap(s, x, y, maxW, size, col, lh = size + 5, weight = '') {
+  let line = '';
+  for (const wd of s.split(' ')) { const tst = line ? line + ' ' + wd : wd; if (textW(tst, size, weight) > maxW && line) { text(line, x, y, size, col, 'left', weight); line = wd; y += lh; } else line = tst; }
+  if (line) { text(line, x, y, size, col, 'left', weight); y += lh; }
+  return y;
+}
+const HELP = ['Your plant', 'Conveyors', 'Machines', 'People and Lean'];
+function drawHelp(t) {
+  uiButtons = [];
+  ctx.fillStyle = 'rgba(31,42,68,0.5)'; ctx.fillRect(0, 0, W, H); zone(0, 0, W, H);
+  const x = 190, y = 70, w = 900, h = 580, pg = ui.help;
+  card(x, y, w, h); zone(x, y, w, h);
+  text('HOW TO PLAY', x + 30, y + 34, 24, COL.ink, 'left', 'bold');
+  let px = x + 230;
+  HELP.forEach((n, i) => { const pw = textW(n, 13, 'bold') + 26; button(px, y + 18, pw, 30, n, () => { ui.help = i; sfx.click(); }, { size: 13, dark: i === pg }); px += pw + 8; });
+  const L = x + 30, R = x + w - 30, cw = R - L; let yy = y + 82;
+  const head = s => { text(s, L, yy, 16, COL.teal, 'left', 'bold'); yy += 24; };
+  const para = s => { yy = wrap(s, L, yy, cw, 14, COL.ink, 20) + 6; };
+  if (pg === 0) {
+    head('The goal');
+    para('Grow an almost empty hall into a National supplier. The card at the top left shows your current goal as steps: the amber one is next. Click a step and the coach at the bottom says how to do it, and an amber ring shows where to click. Each goal pays a cash reward and unlocks new machines, products and customers.');
+    head('How boxes are made');
+    const chain = ['Paper reels', 'Corrugator', 'Sheet stacks', 'Flexo printer', 'Die-cutter', 'Folder-gluer', 'Palletizer', 'Strapper', 'Wrapper', 'Warehouse', 'Truck'];
+    let cx = L, cy = yy;
+    chain.forEach((n, i) => { const cwid = textW(n, 13, 'bold') + 20; if (cx + cwid > R) { cx = L; cy += 34; } rr(cx, cy, cwid, 26, 13, i < 3 ? '#ead7b6' : i < 6 ? '#fff3c9' : i < 9 ? '#e6f3f1' : COL.white, COL.ink, 1.2); text(n, cx + cwid / 2, cy + 13.5, 13, COL.ink, 'center', 'bold'); cx += cwid; if (i < chain.length - 1) { poly([[cx + 4, cy + 8], [cx + 12, cy + 13], [cx + 4, cy + 18]], COL.ink); cx += 16; } });
+    yy = cy + 44;
+    para('You start with a sheet store full of bought sheets, so the corrugator comes later (goal 4). Plain boxes only need the folder-gluer. Printed boxes go through the flexo first; die-cut ones through a die-cutter.');
+    head('Getting boxes out');
+    para('Finished bundles go by conveyor into the warehouse. When an order is ready, a truck backs up to the dock and a forklift driver loads it. If the warehouse fills up, trucks come for part loads, and the SUPPLY tab lets you sell surplus to a broker at half price. Accepting an order uses spare stock first.');
+  } else if (pg === 1) {
+    head('Laying a conveyor');
+    para('Open LOGISTICS on the left rail and pick Conveyor. Every machine has a teal IN arrow and an amber OUT arrow beside it. Click the tile at an OUT arrow, then the tile at the next machine\'s IN arrow: the belt bends once, like an L, and turns into the machine. You can also drag. Right-click or Esc cancels.');
+    head('Items on the belt');
+    para('Each tile carries one item: sheet stacks, bundles or pallets. If the next machine is busy, the belt waits. A wrong item at an infeed (a plain sheet at the flexo, say) jams the belt and the machine shows a red bubble.');
+    head('Smart diverters');
+    para('Where one belt must feed two machines, replace a belt tile with a smart diverter. It sends each item forward, left or right: to the machine that wants it. A typical layout: sheet store, diverter, then one branch through the flexo and one straight to the folder-gluer.');
+    head('Pipes and demolish');
+    para('The corrugator needs a steam pipe from a boiler and a glue pipe from the glue kitchen. Pipes run overhead, over belts. X demolishes: click a tile or drag over an area; you get part of the money back.');
+  } else if (pg === 2) {
+    head('What each machine takes, makes and needs (click one in the hall for its status and upgrades)');
+    const rows = ['corrugator', 'flexo', 'flatbed', 'rdc', 'fg', 'inliner', 'palletizer', 'strapper', 'wrapper', 'warehouse'];
+    text('MACHINE', L, yy, 11, COL.muted, 'left', 'bold'); text('TAKES', L + 170, yy, 11, COL.muted, 'left', 'bold'); text('MAKES', L + 400, yy, 11, COL.muted, 'left', 'bold'); text('NEEDS', L + 620, yy, 11, COL.muted, 'left', 'bold'); yy += 10;
+    rows.forEach((k, i) => {
+      const [tk, mk, nd] = IO[k]; if (i % 2 === 0) rr(L - 8, yy, cw + 16, 40, 6, '#f8f0df');
+      text(OBJ[k].name, L, yy + 20, 13, COL.ink, 'left', 'bold');
+      wrap(tk, L + 170, yy + 14, 220, 12, COL.ink, 15); wrap(mk, L + 400, yy + 14, 210, 12, COL.ink, 15); wrap(nd, L + 620, yy + 14, 220, 12, COL.ink, 15);
+      yy += 42;
+    });
+  } else {
+    head('People');
+    para('Operators run the machines and forklift drivers load trucks. Hire in the STAFF tab. Sales reps bring more offers and pitch contracts; planners buy sheets and order the jobs; line managers lift output; maintenance fixes breakdowns; inspectors catch defects; plate makers, ink technicians and die makers make the tools. Each department needs its room, with enough places.');
+    head('Reading the plant');
+    para('OEE is how much of the time your machines make good boxes. WIP counts items waiting on belts and in buffers. Lead time is the hours from order to truck. FPY is the share made right first time. Where items pile up in front of a machine, that machine is your bottleneck.');
+    head('When it goes wrong');
+    para('Warehouse full: trucks take part loads, sell surplus to a broker in SUPPLY, add a warehouse or a forklift driver. Belt jam: add a smart diverter. Waiting for tooling: staff the shop. Money below zero at day end closes the plant.');
+    head('Lean');
+    para('The IMPROVE tab hires a Lean consultant for 5S, SMED (faster changeovers), TPM (fewer breakdowns), Kanban pull (less WIP), Poka-yoke (fewer defects) and Andon. The coach with the hard hat points at the biggest waste.');
+  }
+  text('H opens this guide any time. The game is paused while it is open.', L, y + h - 26, 12, COL.muted, 'left');
+  if (pg > 0) button(R - 300, y + h - 46, 90, 34, 'Back', () => { ui.help--; sfx.click(); }, { size: 14 });
+  if (pg < HELP.length - 1) button(R - 200, y + h - 46, 90, 34, 'Next', () => { ui.help++; sfx.click(); }, { size: 14 });
+  button(R - 100, y + h - 46, 100, 34, 'Got it', () => { ui.help = null; sfx.click(); }, { size: 14, primary: true });
 }
 function drawRail(t) {
   ctx.fillStyle = 'rgba(251,246,234,0.95)'; ctx.fillRect(0, 56, 64, H - 56); ctx.fillStyle = COL.line; ctx.fillRect(63, 56, 1, H - 56); zone(0, 56, 64, H - 56);
@@ -1973,17 +2132,32 @@ function drawDrawer(t) {
 }
 function drawGoalsCard() {
   if (ui.drawer) return;
-  const x = 74, y = 66, w = 284; const logs = state.log.slice(0, 3); const h = 78 + logs.length * 17;
+  const x = 74, y = 66, w = 300, g = currentGoal(), logs = state.log.slice(0, 2);
+  const steps = g ? goalSteps(g) : [], open = ui.goalsOpen && g;
+  const h = open ? 92 + steps.length * 22 + logs.length * 16 : 44;
   card(x, y, w, h); zone(x, y, w, h);
-  const g = GOALS.find(g => !state.goalsDone.includes(g.id));
-  if (g) {
-    const [v, tt] = g.prog(state);
-    chip(x + 12, y + 10, 'NEXT GOAL', COL.ink, 10); text(g.tier.toUpperCase(), x + 100, y + 19, 13, COL.ink, 'left', 'bold');
-    text(fitText(g.text(), w - 24, 13), x + 12, y + 40, 13, COL.ink, 'left');
-    bar(x + 12, y + 52, w - 24, 6, v / tt, COL.teal);
-    text(fitText('unlocks ' + g.unlock, w - 24, 11), x + 12, y + 68, 11, COL.muted, 'left');
-  }
-  logs.forEach((l, i) => text(fitText(l.s, w - 24, 12), x + 12, y + 88 + i * 17, 12, l.col, 'left'));
+  if (!g) { chip(x + 12, y + 12, 'ALL GOALS DONE', COL.teal, 10); return; }
+  const idx = GOALS.indexOf(g), cw = chip(x + 12, y + 12, `GOAL ${idx + 1}/${GOALS.length}`, COL.ink, 10);
+  text(fitText(g.tier.toUpperCase(), w - cw - 60, 14, 'bold'), x + 20 + cw, y + 22, 14, COL.ink, 'left', 'bold');
+  button(x + w - 34, y + 9, 24, 24, open ? '-' : '+', () => { ui.goalsOpen = !ui.goalsOpen; sfx.click(); }, { size: 14 });
+  const nDone = steps.filter(s => s.done).length;
+  if (!open) { bar(x + 12, y + 36, w - 24, 4, nDone / Math.max(1, steps.length), COL.teal); return; }
+  bar(x + 12, y + 40, w - 24, 6, nDone / Math.max(1, steps.length), COL.teal);
+  const first = steps.findIndex(s => !s.done);
+  let yy = y + 54;
+  steps.forEach((s, i) => {
+    const hov = hovering(x + 6, yy, w - 12, 20), cur = i === first;
+    if (cur || hov) rr(x + 6, yy, w - 12, 20, 6, cur ? '#fff3c9' : '#efe4cc');
+    if (s.done) { ctx.fillStyle = COL.teal; ctx.beginPath(); ctx.arc(x + 19, yy + 10, 7, 0, 7); ctx.fill(); checkIcon(x + 19, yy + 10, '#fffdf7'); }
+    else { ctx.strokeStyle = cur ? COL.amberDark : COL.dim; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x + 19, yy + 10, 6.5, 0, 7); ctx.stroke(); }
+    text(fitText(s.text, w - 60, 12, cur ? 'bold' : ''), x + 33, yy + 11, 12, s.done ? COL.muted : COL.ink, 'left', cur ? 'bold' : '');
+    if (!s.done) text('?', x + w - 18, yy + 11, 12, COL.teal, 'center', 'bold');
+    uiButtons.push({ x: x + 6, y: yy, w: w - 12, h: 20, fn: () => { ui.coachPin = { g: g.id, i, t: state.t }; sfx.click(); } });
+    yy += 22;
+  });
+  text(fitText(`Reward ${money$(goalReward(g))} · unlocks ${g.unlock}`, w - 24, 11, 'bold'), x + 12, yy + 10, 11, COL.amberDark, 'left', 'bold'); yy += 20;
+  ctx.fillStyle = COL.line; ctx.fillRect(x + 12, yy, w - 24, 1); yy += 12;
+  logs.forEach(l => { text(fitText(l.s, w - 24, 11), x + 12, yy, 11, l.col, 'left'); yy += 16; });
 }
 function drawCoach(t) {
   const c = coachCache; if (!c || scene !== 'play') return;
@@ -2046,7 +2220,8 @@ function drawOrders(x, y, w) {
     text(fitText(o.cust, 140, 13, 'bold'), x + 36, yy + 13, 13, COL.ink, 'left', 'bold');
     const [dl, dc] = dueLabel(o); text(dl, x + w - 8, yy + 13, 12, dc, 'right', 'bold');
     const j = state.jobs.find(j => j.order === o.id), stock = unitsFor(it => it.o === o.id), need = o.qty * tune.bundlesPerPallet, tr = o.truck && truckById(o.truck);
-    const st = tr ? (tr.phase === 'docked' ? `loading ${Math.floor(tr.loaded / tune.bundlesPerPallet)}/${o.qty}` : tr.phase === 'queue' ? 'truck waiting for a dock' : 'truck on its way') : j ? `${j.done}/${j.stacks} bundles made` : `${stock}/${need} bundles in the warehouse`;
+    const left = o.left === undefined ? need : o.left, partly = left < need ? `, ${Math.ceil((need - left) / tune.bundlesPerPallet)} sent` : '';
+    const st = (tr ? (tr.phase === 'docked' ? `loading ${Math.floor(tr.loaded / tune.bundlesPerPallet)}/${Math.ceil(tr.need / tune.bundlesPerPallet)}` : tr.phase === 'queue' ? 'truck waiting for a dock' : 'truck on its way') : j && j.done < j.stacks ? `${j.done}/${j.stacks} bundles made` : `${stock}/${left} bundles ready`) + partly;
     text(fitText(`${o.qty} x ${PRODUCTS[o.product].name}: ${st}`, w - 120, 12), x + 36, yy + 31, 12, COL.muted, 'left');
     text(money$(o.qty * o.price), x + w - 8, yy + 31, 12, COL.teal, 'right', 'bold');
     yy += 50;
@@ -2152,7 +2327,9 @@ function drawSupply(x, y, w) {
   for (const pk of PROD_KEYS) { if (!unlocked(PRODUCTS[pk].unlock)) continue; prodIcon(pk, x + 12, yy + 6, 0.75); text(PRODUCTS[pk].name, x + 28, yy + 7, 13, COL.ink, 'left'); text(`${unitsFor(it => it.p === pk)} (${freeStock(pk, null)} free)`, x + w, yy + 7, 13, COL.muted, 'right'); yy += 22; }
   yy += 6;
   const cap = warehouses().length * tune.warehouseCap, used = warehouses().reduce((a, o) => a + whUnits(o), 0);
-  text(`Warehouse space: ${used}/${cap} bundles`, x, yy + 8, 12, used >= cap - 2 ? COL.red : COL.muted, 'left', 'bold'); yy += 22;
+  text(`Warehouse space: ${used}/${cap} bundles`, x, yy + 8, 12, used >= cap - 2 ? COL.red : COL.muted, 'left', 'bold'); yy += 18;
+  const sp = surplusItems().reduce((a, [, it]) => a + units(it), 0);
+  button(x, yy, w, 26, sp ? `Sell ${sp} surplus bundles to a broker (${Math.round(tune.brokerFactor * 100)}% price)` : 'No surplus: all stock is for orders', sellSurplus, { size: 12, disabled: !sp, pulse: sp > 0 && whFill() >= 0.9 }); yy += 32;
   text(`Trucks: ${state.trucks.filter(t => t.phase === 'docked').length} at docks, ${state.trucks.filter(t => t.phase === 'queue').length} waiting on the road`, x, yy + 8, 12, COL.muted, 'left'); yy += 26;
   sectionHead(x, yy + 6, w, 'PRICES', 'per pallet; lower sells more'); yy += 22;
   for (const pk of PROD_KEYS) {
@@ -2187,7 +2364,7 @@ function drawImprove(x, y, w) {
 }
 function drawMoney(x, y, w) {
   const L = state.today, T = state.total;
-  const rows = [['Sales', 'sales', 1], ['Things sold', 'sold', 1], ['Late penalties', 'penalties', -1], ['Refunds for defects', 'refunds', -1], ['Sheets', 'sheets', -1], ['Paper reels', 'reels', -1], ['Plates, dies and ink', 'tools', -1], ['Steam and glue', 'energy', -1], ['Building', 'build', -1], ['Upgrades', 'upgrades', -1], ['Repairs', 'repairs', -1], ['Hiring', 'hiring', -1], ['Consultants and audits', 'consulting', -1], ['Wages (day end)', 'wages', -1], ['Overhead (day end)', 'overhead', -1]];
+  const rows = [['Sales', 'sales', 1], ['Goal rewards', 'rewards', 1], ['Sold (broker, demolish)', 'sold', 1], ['Late penalties', 'penalties', -1], ['Refunds for defects', 'refunds', -1], ['Sheets', 'sheets', -1], ['Paper reels', 'reels', -1], ['Plates, dies and ink', 'tools', -1], ['Steam and glue', 'energy', -1], ['Building', 'build', -1], ['Upgrades', 'upgrades', -1], ['Repairs', 'repairs', -1], ['Hiring', 'hiring', -1], ['Consultants and audits', 'consulting', -1], ['Wages (day end)', 'wages', -1], ['Overhead (day end)', 'overhead', -1]];
   text('TODAY', x + w - 110, y + 6, 11, COL.muted, 'right', 'bold'); text('RUN', x + w, y + 6, 11, COL.muted, 'right', 'bold');
   let yy = y + 26;
   for (const [n, k, sgn] of rows) { text(n, x, yy, 13, COL.ink, 'left'); text((sgn > 0 ? '+' : '-') + money$(L[k]), x + w - 110, yy, 13, sgn > 0 ? COL.teal : COL.red, 'right'); text((sgn > 0 ? '+' : '-') + money$(T[k] + L[k]), x + w, yy, 13, sgn > 0 ? COL.teal : COL.red, 'right'); yy += 21; }
@@ -2217,7 +2394,8 @@ function drawStation(m, x, y, w, t) {
   rr(x, y + 34, w, 120, 12, COL.card, COL.line);
   ctx.save(); ctx.beginPath(); ctx.rect(x + 2, y + 36, w - 4, 116); ctx.clip(); objThumb(m.kind, x + w / 2, y + 96, Math.min(0.75, 3.2 / (K.L + K.D)), t); ctx.restore();
   let yy = y + 164;
-  text(fitText(K.info, w, 12), x, yy, 12, COL.muted, 'left'); yy += 16;
+  if (IO[m.kind]) { const [tk, mk, nd] = IO[m.kind]; for (const [l, v] of [['TAKES', tk], ['MAKES', mk], ['NEEDS', nd]]) { if (!v) continue; text(l, x, yy, 10, COL.muted, 'left', 'bold'); text(fitText(v, w - 52, 12), x + 50, yy, 12, COL.ink, 'left'); yy += 16; } yy += 2; }
+  else { yy = wrap(K.info, x, yy, w, 12, COL.muted, 15); }
   const prod = K.type === 'conv' || K.type === 'corr' || K.type === 'pack';
   if (prod) {
     const [st, sc] = statusText(m);
@@ -2238,7 +2416,7 @@ function drawStation(m, x, y, w, t) {
   } else {
     if (m.kind === 'sheetstore') { for (const g of GRADE_KEYS) { text(`${GRADES[g].name}: ${m.stock[g]} stacks`, x, yy + 8, 13, COL.ink, 'left'); yy += 20; } text(m.status === 'kanban' ? 'Kanban: holding sheets back' : 'Sends sheets for the jobs in the plan', x, yy + 8, 12, COL.muted, 'left'); yy += 24; }
     if (m.kind === 'reelstore') { text(`${m.reels}/${tune.reelStoreCap} reels`, x, yy + 8, 13, COL.ink, 'left', 'bold'); yy += 24; }
-    if (m.kind === 'warehouse') { text(`${whUnits(m)}/${tune.warehouseCap} bundles stored`, x, yy + 8, 13, COL.ink, 'left', 'bold'); yy += 24; }
+    if (m.kind === 'warehouse') { text(`${whUnits(m)}/${tune.warehouseCap} bundles stored`, x, yy + 8, 13, whUnits(m) >= tune.warehouseCap ? COL.red : COL.ink, 'left', 'bold'); yy += 24; const sp = surplusItems().reduce((a, [, it]) => a + units(it), 0); button(x, yy, w, 30, sp ? `Sell ${sp} surplus bundles to a broker (${Math.round(tune.brokerFactor * 100)}% price)` : 'No surplus stock: all of it is for orders', sellSurplus, { size: 12, disabled: !sp }); yy += 38; }
     if (K.type === 'room') { const roles = ROLES.filter(R => R.room === m.kind); text(fitText(`${roles.map(R => R.name).join(', ')}: ${roomUsed(m.kind)}/${roomCap(m.kind)} places`, w, 13, 'bold'), x, yy + 8, 13, COL.ink, 'left', 'bold'); yy += 24; button(x, yy, w, 28, 'Hire in Staff', () => { ui.selected = null; ui.tab = 'staff'; }, { size: 12 }); yy += 36; }
     if (K.util) { const users = state.objs.filter(o => o.kind === 'corrugator'); const on = users.some(o => o[K.util]); text(users.length ? (on ? 'Piped to the corrugator' : 'Not piped to the corrugator yet') : 'No corrugator yet', x, yy + 8, 13, on ? COL.teal : COL.amberDark, 'left', 'bold'); yy += 24; }
   }
@@ -2268,6 +2446,7 @@ function drawDayEnd() {
   const L = s.L; let yy = y + 150;
   const row = (n, v, col) => { text(n, x + 50, yy, 15, COL.ink, 'left'); text(v, x + w - 50, yy, 15, col, 'right', 'bold'); yy += 22; };
   row('Sales', '+' + money$(L.sales + L.sold), COL.teal);
+  if (L.rewards) row('Goal rewards', '+' + money$(L.rewards), COL.teal);
   if (L.penalties + L.refunds) row('Late penalties and refunds', '-' + money$(L.penalties + L.refunds), COL.red);
   row('Sheets and reels', '-' + money$(L.sheets + L.reels), COL.red);
   if (L.tools + L.energy) row('Tooling, steam and glue', '-' + money$(L.tools + L.energy), COL.red);

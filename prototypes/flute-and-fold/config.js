@@ -202,6 +202,10 @@ window.CONFIG = {
   latePenalty: { value: 0.3, min: 0, max: 1, step: 0.05 },
   cancelAfterDays: { value: 2, min: 1, max: 5, step: 1 },
   truckMoveHours: { value: 0.3, min: 0.05, max: 2, step: 0.05 },
+  truckWaitHours: { value: 2, min: 0.25, max: 12, step: 0.25 },  // an order truck at the dock leaves with a part load after this
+  warehouseCallFill: { value: 0.7, min: 0.1, max: 1, step: 0.05 }, // warehouse this full: trucks come for part loads
+  brokerFactor: { value: 0.5, min: 0, max: 1, step: 0.05 },      // share of the market price a broker pays for surplus
+  goalReward: { value: 15000, min: 0, max: 200000, step: 1000 }, // cash for goal 1; goal n pays n times this
 
   // ---- Accounts (contracts) ----
   pitchHours: { value: 12, min: 1, max: 48, step: 1 },
